@@ -1,0 +1,76 @@
+/**
+ * Google Apps Script untuk menerima hasil belajar siswa dari
+ * "Petualangan Bilangan Bulat: Serunya Menjumlahkan Bilangan Positif dan Negatif"
+ * dan menyimpannya ke Google Spreadsheet.
+ */
+
+const SHEET_NAME = "Hasil Belajar";
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return createJsonResponse({ status: "error", message: "Data kosong." });
+    }
+
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(SHEET_NAME);
+
+    if (!sheet) {
+      sheet = ss.insertSheet(SHEET_NAME);
+    }
+
+    // Pastikan baris judul (header) tersedia pada baris pertama
+    const headers = [
+      "Timestamp Server",
+      "Nama Peserta Didik",
+      "Kelas",
+      "Tanggal Pengerjaan",
+      "Skor Latihan",
+      "Skor Evaluasi",
+      "Jumlah Jawaban Benar",
+      "Jumlah Jawaban Salah",
+      "Predikat Hasil Belajar"
+    ];
+
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(headers);
+      sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+    }
+
+    sheet.appendRow([
+      new Date(),
+      data.nama || "-",
+      data.kelas || "-",
+      data.tanggal || "-",
+      data.skorLatihan ?? 0,
+      data.skorEvaluasi ?? 0,
+      data.jawabanBenar ?? 0,
+      data.jawabanSalah ?? 0,
+      data.predikat || "Belum Evaluasi"
+    ]);
+
+    return createJsonResponse({
+      status: "success",
+      message: "Hasil belajar berhasil disimpan ke spreadsheet."
+    });
+  } catch (err) {
+    return createJsonResponse({
+      status: "error",
+      message: err.message
+    });
+  }
+}
+
+function doGet() {
+  return createJsonResponse({
+    status: "ok",
+    message: "Web App Petualangan Bilangan Bulat aktif."
+  });
+}
+
+function createJsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
